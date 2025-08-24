@@ -1,0 +1,35 @@
+<#using { /Fortnite.com/Devices }
+using { /Fortnite.com/Characters }
+using { /Fortnite.com/Game }
+using { /Verse.org/Simulation }
+ 
+WeeklyQuest_ItemHeal_device := class(creative_device):
+ 
+    @editable
+    Targetracker : tracker_device = tracker_device{}
+ 
+    @editable
+    HealItem : conditional_button_device = conditional_button_device{}
+    
+    OnBegin<override>()<suspends>:void=
+        # ゲーム開始時に全プレイヤーのHealedEvent購読
+        for (Player : GetPlayspace().GetPlayers()):
+            SubscribeToPlayer(Player)
+        # 途中参加プレイヤーの対応
+        GetPlayspace().PlayerAddedEvent().Subscribe(OnPlayerAdded)
+ 
+    # プレイヤー参加時にHealedEventを購読
+    OnPlayerAdded(Player:player):void=
+        SubscribeToPlayer(Player)
+ 
+    # プレイヤーのキャラのHealedEventを購読
+    SubscribeToPlayer(Player:player):void=
+        if (Character := Player.GetFortCharacter[]):
+            Character.HealedEvent().Subscribe(OnHealthHealed)
+ 
+    # 体力回復時の処理（回復量50以下を検知）
+    OnHealthHealed(Result : healing_result):void=
+        if (Result.Amount <= 50.0):
+            if (HealedCharacter := fort_character[Result.Target], HealedAgent := HealedCharacter.GetAgent[]):
+                if (HealItem.IsHoldingItem[HealedAgent, 0]):
+                    Targetracker.Increment(HealedAgent)#>
